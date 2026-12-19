@@ -1,7 +1,15 @@
 const $ = (id) => document.getElementById(id);
 
 let autoTimer = null;
-let cfgInitialized = false;
+
+const QUICK_ACTIONS = [
+  { label: "Space (Start)", action: { kind: "sequence", params: { steps: [{ keys: ["Space"], duration_ms: 100 }] } } },
+  { label: "Left", action: { kind: "sequence", params: { steps: [{ keys: ["ArrowLeft"], duration_ms: 0 }] } } },
+  { label: "Right", action: { kind: "sequence", params: { steps: [{ keys: ["ArrowRight"], duration_ms: 0 }] } } },
+  { label: "Up", action: { kind: "sequence", params: { steps: [{ keys: ["ArrowUp"], duration_ms: 0 }] } } },
+  { label: "Down", action: { kind: "sequence", params: { steps: [{ keys: ["ArrowDown"], duration_ms: 0 }] } } },
+  { label: "Wait / Release", action: { kind: "wait", params: { duration_ms: 1, release_inputs: true } } },
+];
 
 async function api(path, method = "GET", body = null) {
   const opts = { method, headers: {} };
@@ -18,54 +26,20 @@ async function api(path, method = "GET", body = null) {
   return data;
 }
 
-function refreshImages() {
-  const ts = Date.now();
-  $("img-raw").src = `/api/frame/raw.jpg?t=${ts}`;
-  $("img-debug").src = `/api/frame/debug.jpg?t=${ts}`;
-}
-
 function renderState(state) {
   $("meta").textContent =
     `${state.game_id} | step ${state.step_index} | ${state.width}x${state.height} | score ${state.score}${state.done ? " | DONE" : ""}`;
+  $("state-log").textContent = JSON.stringify(state, null, 2);
+  $("img-raw").src = `/api/frame/raw.jpg?t=${Date.now()}`;
+}
 
-  if (!cfgInitialized) {
-    const t = state.transform;
-    $("cfg-crop_top").value = t.crop_top;
-    $("cfg-crop_bottom").value = t.crop_bottom;
-    $("cfg-crop_left").value = t.crop_left;
-    $("cfg-crop_right").value = t.crop_right;
-    $("cfg-contrast").value = t.contrast;
-    $("cfg-quantize_colors").value = t.quantize_colors;
-    $("cfg-highlight_colour").value = t.highlight_colour;
-    $("cfg-player_colour").value = state.player_colour;
-    $("cfg-grayscale").checked = t.grayscale;
-    $("cfg-show_grid").checked = t.show_grid;
-    $("cfg-show_salient").checked = t.show_salient;
-    cfgInitialized = true;
-  }
-
-  $("perception-log").textContent = JSON.stringify(
-    { player_at: state.player_at, ...state.perception },
-    null,
-    2
-  );
-  $("action-log").textContent = JSON.stringify(
-    { last_option: state.last_option, inputs: state.inputs, last_action: state.last_action },
-    null,
-    2
-  );
-
-  const container = $("default-options");
-  container.innerHTML = "";
-  for (const label of state.default_options) {
-    const btn = document.createElement("button");
-    btn.className = "pill";
-    btn.textContent = label;
-    btn.onclick = async () => renderState(await api("/api/option", "POST", { option: label }));
-    container.appendChild(btn);
-  }
-
-  refreshImages();
+const quickContainer = $("quick-actions");
+for (const item of QUICK_ACTIONS) {
+  const btn = document.createElement("button");
+  btn.className = "pill";
+  btn.textContent = item.label;
+  btn.onclick = async () => renderState(await api("/api/action", "POST", item.action));
+  quickContainer.appendChild(btn);
 }
 
 $("btn-step").onclick = async () => renderState(await api("/api/step", "POST", {}));
@@ -84,43 +58,29 @@ $("btn-auto").onclick = () => {
   }
 };
 
-$("btn-apply-cfg").onclick = async () => {
-  const payload = {
-    crop_top: parseFloat($("cfg-crop_top").value) || 0,
-    crop_bottom: parseFloat($("cfg-crop_bottom").value) || 0,
-    crop_left: parseFloat($("cfg-crop_left").value) || 0,
-    crop_right: parseFloat($("cfg-crop_right").value) || 0,
-    contrast: parseFloat($("cfg-contrast").value) || 1.0,
-    quantize_colors: parseInt($("cfg-quantize_colors").value, 10) || 0,
-    highlight_colour: $("cfg-highlight_colour").value,
-    player_colour: $("cfg-player_colour").value.trim(),
-    grayscale: $("cfg-grayscale").checked,
-    show_grid: $("cfg-show_grid").checked,
-    show_salient: $("cfg-show_salient").checked,
-  };
-  renderState(await api("/api/config", "POST", payload));
-};
-
-$("btn-run-option").onclick = async () => {
-  const val = $("custom-option").value.trim();
-  if (val) {
-    renderState(await api("/api/option", "POST", { option: val }));
+$("btn-send-action").onclick = async () => {
+  try {
+    const payload = JSON.parse($("action-json").value);
+    renderState(await api("/api/action", "POST", payload));
+  } catch (err) {
+    alert(`Invalid JSON: ${err.message}`);
   }
 };
 
 window.addEventListener("keydown", async (e) => {
-  if (document.activeElement.tagName === "INPUT") return;
+  if (["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
   const keyMap = {
-    ArrowLeft: "hold ArrowLeft",
-    ArrowRight: "hold ArrowRight",
-    ArrowUp: "hold ArrowUp",
-    ArrowDown: "hold ArrowDown",
-    " ": "tap Space",
-    Enter: "tap Enter",
+    ArrowLeft: "ArrowLeft",
+    ArrowRight: "ArrowRight",
+    ArrowUp: "ArrowUp",
+    ArrowDown: "ArrowDown",
+    " ": "Space",
+    Enter: "Enter",
   };
   if (keyMap[e.key]) {
     e.preventDefault();
-    renderState(await api("/api/option", "POST", { option: keyMap[e.key] }));
+    const action = { kind: "sequence", params: { steps: [{ keys: [keyMap[e.key]], duration_ms: 0 }] } };
+    renderState(await api("/api/action", "POST", action));
   }
 });
 

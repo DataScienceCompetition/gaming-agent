@@ -14,6 +14,7 @@ from .scene import (
     colour_name,
     direction_keys,
 )
+from .middleware import ImageMiddleware, ProcessedFrame
 from .transforms import ImageTransformConfig, apply_transforms, render_debug_overlay
 
 __all__ = [
@@ -29,6 +30,8 @@ __all__ = [
     "Scene",
     "colour_name",
     "direction_keys",
+    "ImageMiddleware",
+    "ProcessedFrame",
     "ImageTransformConfig",
     "apply_transforms",
     "render_debug_overlay",

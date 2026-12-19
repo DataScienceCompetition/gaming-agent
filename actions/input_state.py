@@ -4,7 +4,7 @@ from __future__ import annotations
 from gga.protocol import Action
 from perception.scene import PLAYER_HOLE, Scene, direction_keys
 
-from .grammar import Option
+from .types import Option
 
 
 class InputState:

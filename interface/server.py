@@ -1,4 +1,4 @@
-"""Lightweight HTTP + JSON API server for the local GGA gaming interface."""
+"""Lightweight HTTP + JSON API server for the pure GameInterface."""
 from __future__ import annotations
 
 import json
@@ -10,15 +10,15 @@ from urllib.parse import urlparse
 
 from gga.protocol import Action
 
-from .pipeline import InterfacePipeline
+from .env import GameInterface
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 
-def _make_handler(pipeline: InterfacePipeline):
+def _make_handler(env: GameInterface):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
-            return  # keep console clean
+            return
 
         def _send_bytes(self, status: int, body: bytes, content_type: str) -> None:
             self.send_response(status)
@@ -39,13 +39,10 @@ def _make_handler(pipeline: InterfacePipeline):
         def do_GET(self) -> None:
             path = urlparse(self.path).path
             if path == "/api/state":
-                self._send_json(200, pipeline.state_dict())
+                self._send_json(200, env.state_dict())
                 return
             if path == "/api/frame/raw.jpg":
-                self._send_bytes(200, pipeline.obs.jpeg, "image/jpeg")
-                return
-            if path == "/api/frame/debug.jpg":
-                self._send_bytes(200, pipeline.debug_jpeg, "image/jpeg")
+                self._send_bytes(200, env.observe().jpeg, "image/jpeg")
                 return
 
             rel = "index.html" if path == "/" else path.lstrip("/")
@@ -61,16 +58,15 @@ def _make_handler(pipeline: InterfacePipeline):
             try:
                 body = self._read_json()
                 if path == "/api/reset":
-                    self._send_json(200, pipeline.reset())
+                    env.reset()
+                    self._send_json(200, env.state_dict())
                 elif path == "/api/step":
-                    self._send_json(200, pipeline.step_raw(None))
+                    env.step(None)
+                    self._send_json(200, env.state_dict())
                 elif path == "/api/action":
-                    action = Action(body.get("kind", "wait"), body.get("params", {}))
-                    self._send_json(200, pipeline.step_raw(action))
-                elif path == "/api/option":
-                    self._send_json(200, pipeline.play_option(str(body.get("option", ""))))
-                elif path == "/api/config":
-                    self._send_json(200, pipeline.update_config(body))
+                    action = Action(str(body.get("kind", "wait")), dict(body.get("params", {})))
+                    env.step(action)
+                    self._send_json(200, env.state_dict())
                 else:
                     self._send_json(404, {"error": "not found"})
             except Exception as exc:
@@ -79,10 +75,10 @@ def _make_handler(pipeline: InterfacePipeline):
     return Handler
 
 
-def serve(pipeline: InterfacePipeline, host: str = "127.0.0.1", port: int = 8765) -> None:
-    """Start the blocking HTTP server for the gaming interface."""
-    server = ThreadingHTTPServer((host, port), _make_handler(pipeline))
-    print(f"GGA Gaming Interface running at http://{host}:{port}")
+def serve(env: GameInterface, host: str = "127.0.0.1", port: int = 8765) -> None:
+    """Start the blocking HTTP server for the pure GameInterface."""
+    server = ThreadingHTTPServer((host, port), _make_handler(env))
+    print(f"GGA Pure Interface running at http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

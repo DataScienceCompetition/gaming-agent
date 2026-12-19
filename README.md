@@ -1,26 +1,39 @@
-# Gaming Agent — Modular Interface & Perception
+# Gaming Agent — 5-Stage Architecture
 
-Neatly separated local workspace rebuilt from the GGA Kaggle notebooks (`o1_perception.py`, `o1_actions.py`, `gga.protocol`).
+Neatly isolated workspace adapted from the GGA Kaggle notebooks (`o1_perception.py`, `o1_actions.py`, `gga.protocol`) using the **Environment + Wrappers** pattern.
+
+## Architecture
+
+```text
+interface/ (Observation out)
+   ↓
+perception/ (ImageMiddleware: raw JPEG -> ProcessedFrame + Scene)
+   ↓
+model/      (AgentModel: ProcessedFrame -> raw decision)
+   ↓
+actions/    (ActionRefiner: raw decision -> gga.protocol.Action)
+   ↓
+interface/ (Action in -> next Observation)
+```
 
 ## Structure
 
-- `gga/protocol.py` — Local `Action`, `Observation`, and key normalization helpers matching Kaggle's `gga.protocol`.
-- `perception/scene.py` — Pixel-grid `Scene` perception (`signature`, `distance`, `ink_match`, `salient`, `colours`, `player`, `nearest`).
-- `perception/transforms.py` — Dedicated image preprocessing (`crop`, `contrast`, `grayscale`, `quantize_colors`) and visual debug overlays.
-- `actions/grammar.py` — Option grammar parser (`tap`, `hold`, `toward`, `away`, `aim`, `fire`, `click`, `wait`) and `default_options` / `start_candidates`.
-- `actions/input_state.py` — Stateful `InputState` translating an `Option` + `Scene` into a GGA `Action`.
-- `interface/frame_source.py` — Pluggable `FrameSource` (`BuiltInArcadeSource` for live testing, `FolderReplaySource` for recorded frames).
-- `interface/pipeline.py` — Thread-safe `InterfacePipeline` connecting `FrameSource` → `perception` → `actions`.
-- `interface/server.py` & `interface/static/` — Local HTTP API + web UI.
+- `gga/protocol.py` — Shared data contracts (`Observation`, `Action`, key helpers) matching Kaggle's `gga.protocol`.
+- `interface/` — Pure environment boundary (`GameInterface`, `FrameSource`, optional HTTP server). **Zero** imports from `perception/`, `model/`, or `actions/`.
+- `perception/` — Image middleware (`ImageMiddleware`, `ProcessedFrame`, `transforms.py`, `scene.py`).
+- `model/` — Pluggable policy/model stage (`AgentModel` protocol + `HeuristicBaselineModel`).
+- `actions/` — Output refinement (`ActionRefiner`, `InputState`, `parser.py`, `heuristics.py`, `starter.py`, `types.py`).
+- `loop.py` — Top-level runner wiring the 5 stages together.
+- `run_interface.py` — Standalone HTTP viewer/console for the pure `GameInterface`.
 
 ## Quick Start
 
+Run the 5-stage agent loop:
 ```bash
-python3 run_interface.py --port 8765
+python3 loop.py --steps 60
 ```
 
-Or replay a folder of recorded game screenshots:
-
+Run the standalone pure interface UI:
 ```bash
-python3 run_interface.py --replay /path/to/frames --port 8765
+python3 run_interface.py --port 8765
 ```

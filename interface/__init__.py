@@ -1,13 +1,13 @@
-"""Local gaming interface: frame sources, image pipeline, and HTTP debug UI."""
+"""Local gaming interface: pure FrameSource -> Observation/Action boundary + HTTP server."""
 
+from .env import GameInterface
 from .frame_source import BuiltInArcadeSource, FolderReplaySource, FrameSource
-from .pipeline import InterfacePipeline
 from .server import serve
 
 __all__ = [
     "FrameSource",
     "BuiltInArcadeSource",
     "FolderReplaySource",
-    "InterfacePipeline",
+    "GameInterface",
     "serve",
 ]
