@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GGA Gaming Interface</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GGA Gaming Interface</h1>
+      <span id="meta" class="meta">loading...</span>
+    </div>
+    <div class="header-actions">
+      <button id="btn-step">Step</button>
+      <button id="btn-auto">Auto-Play: Off</button>
+      <button id="btn-reset" class="danger">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="viewports">
+      <div class="card">
+        <h2>Raw Frame (from FrameSource)</h2>
+        <img id="img-raw" alt="Raw game frame" />
+      </div>
+      <div class="card">
+        <h2>Processed + Perception Overlay</h2>
+        <img id="img-debug" alt="Processed debug frame" />
+      </div>
+    </section>
+
+    <section class="controls-grid">
+      <div class="card">
+        <h2>Image Transforms (perception/transforms.py)</h2>
+        <div class="form-grid">
+          <label>Crop Top <input id="cfg-crop_top" type="number" step="0.05" min="0" max="0.45" /></label>
+          <label>Crop Bottom <input id="cfg-crop_bottom" type="number" step="0.05" min="0" max="0.45" /></label>
+          <label>Crop Left <input id="cfg-crop_left" type="number" step="0.05" min="0" max="0.45" /></label>
+          <label>Crop Right <input id="cfg-crop_right" type="number" step="0.05" min="0" max="0.45" /></label>
+          <label>Contrast <input id="cfg-contrast" type="number" step="0.1" min="0.2" max="3.0" /></label>
+          <label>Quantize (0=off) <input id="cfg-quantize_colors" type="number" step="2" min="0" max="64" /></label>
+          <label>Highlight Colour
+            <select id="cfg-highlight_colour">
+              <option value="">None</option>
+              <option value="cyan">cyan</option>
+              <option value="red">red</option>
+              <option value="green">green</option>
+              <option value="orange">orange</option>
+              <option value="yellow">yellow</option>
+              <option value="blue">blue</option>
+              <option value="white">white</option>
+            </select>
+          </label>
+          <label>Player Colour <input id="cfg-player_colour" type="text" /></label>
+          <label class="checkbox"><input id="cfg-grayscale" type="checkbox" /> Grayscale</label>
+          <label class="checkbox"><input id="cfg-show_grid" type="checkbox" /> Show Grid</label>
+          <label class="checkbox"><input id="cfg-show_salient" type="checkbox" /> Show Salient</label>
+        </div>
+        <button id="btn-apply-cfg">Apply Image Config</button>
+      </div>
+
+      <div class="card">
+        <h2>Option Grammar & Actions (actions/)</h2>
+        <div class="option-input-row">
+          <input id="custom-option" type="text" placeholder="e.g. toward cyan, away red, tap Space, click salient-big" />
+          <button id="btn-run-option">Run</button>
+        </div>
+        <div id="default-options" class="pill-list"></div>
+        <h3>Last Action & Held Inputs</h3>
+        <pre id="action-log">none</pre>
+      </div>
+
+      <div class="card">
+        <h2>Scene Perception (perception/scene.py)</h2>
+        <pre id="perception-log">{}</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
