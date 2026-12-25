@@ -1,27 +1,19 @@
-"""Image middleware (ObservationWrapper): Observation -> ProcessedFrame."""
-from __future__ import annotations
+"""Perception pipeline: Observation -> ProcessedFrame.
 
-from dataclasses import dataclass
+Single entry point for the perception stage: transform the raw JPEG,
+build a Scene from it, track frame distance and player position.
+"""
+from __future__ import annotations
 
 from gga.protocol import Observation
 
+from .config import ImageTransformConfig
+from .schemas import ProcessedFrame
 from .scene import Scene
-from .transforms import ImageTransformConfig, apply_transforms
+from .transforms import apply_transforms
 
 
-@dataclass
-class ProcessedFrame:
-    """Output of the image middleware stage passed to model & output refiner."""
-
-    raw: Observation
-    jpeg: bytes
-    scene: Scene
-    frame_distance: float = 0.0
-    player_colour: str = "green"
-    player_at: tuple[float, float] | None = None
-
-
-class ImageMiddleware:
+class Pipeline:
     """Transforms raw Observation screenshots into ProcessedFrame features."""
 
     def __init__(

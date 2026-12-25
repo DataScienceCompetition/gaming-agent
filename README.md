@@ -7,7 +7,7 @@ Neatly isolated workspace adapted from the GGA Kaggle notebooks (`o1_perception.
 ```text
 interface/ (Observation out)
    ↓
-perception/ (ImageMiddleware: raw JPEG -> ProcessedFrame + Scene)
+perception/ (Pipeline: raw JPEG -> ProcessedFrame + Scene)
    ↓
 model/      (AgentModel: ProcessedFrame -> raw decision)
    ↓
@@ -20,7 +20,7 @@ interface/ (Action in -> next Observation)
 
 - `gga/protocol.py` — Shared data contracts (`Observation`, `Action`, key helpers) matching Kaggle's `gga.protocol`.
 - `interface/` — Pure environment boundary (`GameInterface`, `FrameSource`, optional HTTP server). **Zero** imports from `perception/`, `model/`, or `actions/`.
-- `perception/` — Image middleware (`ImageMiddleware`, `ProcessedFrame`, `transforms.py`, `scene.py`).
+- `perception/` — Perception pipeline (`Pipeline`, `ProcessedFrame`, `pipeline.py`, `schemas.py`, `config.py`, `transforms.py`, `scene.py`, `extractors/`).
 - `model/` — Pluggable policy/model stage (`AgentModel` protocol + `HeuristicBaselineModel`).
 - `actions/` — Output refinement (`ActionRefiner`, `InputState`, `parser.py`, `heuristics.py`, `starter.py`, `types.py`).
 - `loop.py` — Top-level runner wiring the 5 stages together.

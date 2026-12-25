@@ -1,5 +1,9 @@
 """Pixel-level perception and image transformation pipeline."""
 
+from .config import ImageTransformConfig
+from .extractors import colour_name
+from .pipeline import Pipeline
+from .schemas import ProcessedFrame
 from .scene import (
     AXIS_SHARE,
     CENTRE_HOLE,
@@ -11,11 +15,9 @@ from .scene import (
     RARE_SHARE,
     TOUCH,
     Scene,
-    colour_name,
     direction_keys,
 )
-from .middleware import ImageMiddleware, ProcessedFrame
-from .transforms import ImageTransformConfig, apply_transforms, render_debug_overlay
+from .transforms import apply_transforms, render_debug_overlay
 
 __all__ = [
     "AXIS_SHARE",
@@ -30,7 +32,7 @@ __all__ = [
     "Scene",
     "colour_name",
     "direction_keys",
-    "ImageMiddleware",
+    "Pipeline",
     "ProcessedFrame",
     "ImageTransformConfig",
     "apply_transforms",
