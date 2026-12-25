@@ -1,0 +1,3 @@
+# Runtime dependencies — Python >=3.12 required (not enforced by pip).
+Pillow
+numpy
