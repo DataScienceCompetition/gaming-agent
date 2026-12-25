@@ -1,6 +1,6 @@
 """Top-level 5-stage agent loop:
 
-    interface -> perception (middleware) -> model -> actions (refiner) -> interface
+    interface -> perception (pipeline) -> model -> actions (refiner) -> interface
 """
 from __future__ import annotations
 
@@ -9,18 +9,18 @@ import argparse
 from actions import ActionRefiner
 from interface import BuiltInArcadeSource, FolderReplaySource, GameInterface
 from model import AgentModel, HeuristicBaselineModel
-from perception import ImageMiddleware
+from perception import Pipeline
 
 
 def run_episode(
     env: GameInterface,
-    middleware: ImageMiddleware,
+    pipeline: Pipeline,
     model: AgentModel,
     refiner: ActionRefiner,
     max_steps: int = 100,
 ) -> dict:
     """Run one episode through the 5-stage pipeline and return summary stats."""
-    middleware.reset()
+    pipeline.reset()
     model.reset()
     refiner.reset()
 
@@ -29,7 +29,7 @@ def run_episode(
     for _ in range(max_steps):
         if obs.done:
             break
-        features = middleware.process(obs)
+        features = pipeline.process(obs)
         raw_out = model.predict(features)
         action = refiner.refine(raw_out, features)
         obs = env.step(action)
@@ -52,7 +52,7 @@ def main() -> None:
     source = FolderReplaySource(args.replay) if args.replay else BuiltInArcadeSource()
     summary = run_episode(
         env=GameInterface(source),
-        middleware=ImageMiddleware(),
+        pipeline=Pipeline(),
         model=HeuristicBaselineModel(),
         refiner=ActionRefiner(),
         max_steps=args.steps,

@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from gga.protocol import Action
-from perception.middleware import ProcessedFrame
+from perception.schemas import ProcessedFrame
 
 from .heuristics import movement_keys
 from .input_state import InputState
