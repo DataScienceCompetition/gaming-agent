@@ -46,9 +46,13 @@ class TestSceneHarnessSmoke(unittest.TestCase):
         self.assertGreater(dx, 0.0)
 
         # Signatures: a frame matches itself, a different frame does not.
+        # (Signature is a colour histogram, so merely swapping the squares
+        # gives distance 0.0; a change in square size changes the counts.)
         self.assertAlmostEqual(sum(scene.signature().values()), 1.0)
         self.assertEqual(scene.distance(scene), 0.0)
-        other = scene_from_jpeg(synthetic_jpeg(green_at=(0.8, 0.5), cyan_at=(0.2, 0.5)))
+        swapped = scene_from_jpeg(synthetic_jpeg(green_at=(0.8, 0.5), cyan_at=(0.2, 0.5)))
+        self.assertEqual(scene.distance(swapped), 0.0)
+        other = scene_from_jpeg(synthetic_jpeg(square=48))
         self.assertGreater(scene.distance(other), 0.0)
 
 

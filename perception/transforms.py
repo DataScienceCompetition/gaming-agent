@@ -14,7 +14,22 @@ from .config import ImageTransformConfig
 
 
 def apply_transforms(jpeg: bytes, cfg: ImageTransformConfig) -> bytes:
-    """Apply crop/contrast/grayscale/quantize transforms and return JPEG bytes."""
+    """Apply crop/contrast/grayscale/quantize transforms and return JPEG bytes.
+
+    With the default (identity) config the input bytes are returned
+    unchanged, so `Scene` sees the raw frame exactly as the notebook's
+    `Scene(obs.image)` does -- no lossy JPEG round-trip.
+    """
+    if (
+        cfg.crop_left == 0.0
+        and cfg.crop_right == 0.0
+        and cfg.crop_top == 0.0
+        and cfg.crop_bottom == 0.0
+        and cfg.contrast == 1.0
+        and not cfg.grayscale
+        and not cfg.quantize_colors
+    ):
+        return jpeg
     image = Image.open(io.BytesIO(jpeg)).convert("RGB")
     w, h = image.size
 

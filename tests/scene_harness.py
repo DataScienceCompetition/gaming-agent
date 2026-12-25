@@ -34,7 +34,7 @@ def synthetic_jpeg(
 
     ``green_at``/``cyan_at`` are frame fractions in ``[0, 1]``. Colours are
     saturated so ``Scene.colours()`` classifies them reliably after the
-    JPEG round-trip in ``apply_transforms``.
+    JPEG encode (quality 95).
     """
     image = Image.new("RGB", size, (24, 24, 32))
     draw = ImageDraw.Draw(image)
