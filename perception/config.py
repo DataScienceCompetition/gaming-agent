@@ -15,6 +15,8 @@ class ImageTransformConfig:
     contrast: float = 1.0
     grayscale: bool = False
     quantize_colors: int = 0  # 0 disables quantization
+    auto_crop: bool = True
+    ctl_enabled: bool = True
 
     def to_dict(self) -> dict:
         return asdict(self)
