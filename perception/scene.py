@@ -5,7 +5,7 @@ A Scene reduces a JPEG frame to GRID cells and answers:
   - did the screen change (`signature`, `distance`)
   - is this a known menu screen (`ink`, `ink_match`)
   - where are rare-colour blobs (`salient`)
-  - where is a named colour, and which way is it from the player (`colours`, `player`, `nearest`, `direction_keys`)
+  - where is a named colour, and which way is it from the player (`colours`, `player`, `nearest`)
 """
 from __future__ import annotations
 
@@ -24,8 +24,6 @@ CENTRE_HOLE = 0.06
 INK_SHARE = 0.10
 MIN_INK = 0.01
 PLAYER_HOLE = 0.06
-TOUCH = 0.025
-AXIS_SHARE = 0.4
 
 COLOURS = ("red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "white", "black")
 
@@ -89,17 +87,3 @@ class Scene:
     def nearest(self, colour: str, origin: tuple[float, float], hole: float = 0.0):
         """(distance, dx, dy) from `origin` to nearest cell of `colour`, or None."""
         return nearest_cell(self.colours().get(colour), origin, hole)
-
-
-def direction_keys(dx: float, dy: float, keys4: tuple[str, str, str, str]) -> list[str]:
-    """Return direction keys for a move along (dx, dy); keys4 is (left, right, up, down)."""
-    length = (dx * dx + dy * dy) ** 0.5
-    if length < TOUCH:
-        return []
-    left, right, up, down = keys4
-    out = []
-    if abs(dx) >= AXIS_SHARE * length:
-        out.append(right if dx > 0 else left)
-    if abs(dy) >= AXIS_SHARE * length:
-        out.append(down if dy > 0 else up)
-    return out
