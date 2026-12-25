@@ -2,9 +2,26 @@
 from __future__ import annotations
 
 from gga.protocol import Action
-from perception.scene import PLAYER_HOLE, Scene, direction_keys
+from perception.scene import PLAYER_HOLE, Scene
 
 from .types import Option
+
+TOUCH = 0.025
+AXIS_SHARE = 0.4
+
+
+def direction_keys(dx: float, dy: float, keys4: tuple[str, str, str, str]) -> list[str]:
+    """Return direction keys for a move along (dx, dy); keys4 is (left, right, up, down)."""
+    length = (dx * dx + dy * dy) ** 0.5
+    if length < TOUCH:
+        return []
+    left, right, up, down = keys4
+    out = []
+    if abs(dx) >= AXIS_SHARE * length:
+        out.append(right if dx > 0 else left)
+    if abs(dy) >= AXIS_SHARE * length:
+        out.append(down if dy > 0 else up)
+    return out
 
 
 class InputState:

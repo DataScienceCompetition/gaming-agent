@@ -14,7 +14,7 @@ from .scene import (
     RARE_SHARE,
     Scene,
 )
-from .transforms import apply_transforms, render_debug_overlay
+from .transforms import apply_transforms
 
 __all__ = [
     "CENTRE_HOLE",
@@ -30,5 +30,4 @@ __all__ = [
     "ProcessedFrame",
     "ImageTransformConfig",
     "apply_transforms",
-    "render_debug_overlay",
 ]

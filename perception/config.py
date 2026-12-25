@@ -15,9 +15,6 @@ class ImageTransformConfig:
     contrast: float = 1.0
     grayscale: bool = False
     quantize_colors: int = 0  # 0 disables quantization
-    show_grid: bool = True
-    show_salient: bool = True
-    highlight_colour: str = ""  # e.g. "cyan", "red", or ""
 
     def to_dict(self) -> dict:
         return asdict(self)
