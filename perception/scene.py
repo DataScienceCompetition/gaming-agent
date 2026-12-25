@@ -14,7 +14,9 @@ from collections import Counter
 
 from PIL import Image
 
-from .extractors.colours import colour_name
+from .extractors.blobs import extract_salient
+from .extractors.colours import extract_colours
+from .extractors.positions import nearest_cell, track_player
 
 GRID = (96, 60)
 RARE_SHARE = 0.04
@@ -64,79 +66,29 @@ class Scene:
             return 0.0
         return sum(self.buckets[i] == menu.buckets[i] for i in ink) / len(ink)
 
-    def _blobs(self, wanted: list[bool]) -> list[tuple[int, float, float]]:
-        cols, rows = GRID
-        blobs, seen = [], set()
-        for start in range(len(wanted)):
-            if not wanted[start] or start in seen:
-                continue
-            stack, cells = [start], []
-            seen.add(start)
-            while stack:
-                cell = stack.pop()
-                cells.append(cell)
-                x, y = cell % cols, cell // cols
-                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                    neighbour = ny * cols + nx
-                    if 0 <= nx < cols and 0 <= ny < rows and wanted[neighbour] and neighbour not in seen:
-                        seen.add(neighbour)
-                        stack.append(neighbour)
-            blobs.append((
-                len(cells),
-                sum(c % cols + 0.5 for c in cells) / len(cells) / cols,
-                sum(c // cols + 0.5 for c in cells) / len(cells) / rows,
-            ))
-        return blobs
-
     def salient(self) -> dict[str, tuple[float, float]]:
         """{'salient-near': (x, y), 'salient-big': (x, y)} as frame fractions."""
         if self._salient is None:
-            limit = RARE_SHARE * len(self.buckets)
-            blobs = self._blobs([self._counts[b] < limit for b in self.buckets])
-            out: dict[str, tuple[float, float]] = {}
-            if blobs:
-                out["salient-big"] = max(blobs)[1:]
-                away = [(((x - 0.5) ** 2 + (y - 0.5) ** 2) ** 0.5, x, y) for _, x, y in blobs]
-                away = [blob for blob in away if blob[0] >= CENTRE_HOLE]
-                if away:
-                    out["salient-near"] = min(away)[1:]
-            self._salient = out
+            self._salient = extract_salient(
+                self.buckets, self._counts, *GRID, RARE_SHARE, CENTRE_HOLE
+            )
         return self._salient
 
     def colours(self) -> dict[str, list[tuple[float, float]]]:
         """{colour name: [(x, y), ...]} cell centres as frame fractions."""
         if self._colours is None:
-            cols, rows = GRID
-            out: dict[str, list[tuple[float, float]]] = {}
-            for i, (pixel, bucket) in enumerate(zip(self.pixels, self.buckets)):
-                if bucket == self.background:
-                    continue
-                name = colour_name(*pixel)
-                if name:
-                    out.setdefault(name, []).append(((i % cols + 0.5) / cols, (i // cols + 0.5) / rows))
-            self._colours = out
+            self._colours = extract_colours(
+                self.pixels, self.buckets, self.background, *GRID
+            )
         return self._colours
 
     def player(self, colour: str | None, previous: tuple[float, float] | None) -> tuple[float, float]:
         """The player's position: the cell of `colour` nearest where it was."""
-        anchor = previous or (0.5, 0.5)
-        cells = self.colours().get(colour) if colour else None
-        if not cells:
-            return anchor
-        near = min(cells, key=lambda c: (c[0] - anchor[0]) ** 2 + (c[1] - anchor[1]) ** 2)
-        group = [c for c in cells if abs(c[0] - near[0]) < 0.04 and abs(c[1] - near[1]) < 0.06]
-        return (sum(c[0] for c in group) / len(group), sum(c[1] for c in group) / len(group))
+        return track_player(self.colours(), colour, previous)
 
     def nearest(self, colour: str, origin: tuple[float, float], hole: float = 0.0):
         """(distance, dx, dy) from `origin` to nearest cell of `colour`, or None."""
-        cells = self.colours().get(colour)
-        if cells and hole:
-            cells = [c for c in cells if (c[0] - origin[0]) ** 2 + (c[1] - origin[1]) ** 2 >= hole * hole]
-        if not cells:
-            return None
-        x, y = min(cells, key=lambda c: (c[0] - origin[0]) ** 2 + (c[1] - origin[1]) ** 2)
-        dx, dy = x - origin[0], y - origin[1]
-        return ((dx * dx + dy * dy) ** 0.5, dx, dy)
+        return nearest_cell(self.colours().get(colour), origin, hole)
 
 
 def direction_keys(dx: float, dy: float, keys4: tuple[str, str, str, str]) -> list[str]:

@@ -26,3 +26,21 @@ def colour_name(r: int, g: int, b: int) -> str | None:
     if s < 0.35 or v < 0.3:
         return None
     return next(name for limit, name in _HUES if h < limit)
+
+
+def extract_colours(
+    pixels: list[tuple[int, int, int]],
+    buckets: list[tuple[int, int, int]],
+    background: tuple[int, int, int],
+    cols: int,
+    rows: int,
+) -> dict[str, list[tuple[float, float]]]:
+    """{colour name: [(x, y), ...]} cell centres as frame fractions, background excluded."""
+    out: dict[str, list[tuple[float, float]]] = {}
+    for i, (pixel, bucket) in enumerate(zip(pixels, buckets)):
+        if bucket == background:
+            continue
+        name = colour_name(*pixel)
+        if name:
+            out.setdefault(name, []).append(((i % cols + 0.5) / cols, (i // cols + 0.5) / rows))
+    return out
