@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from perception.schemas import ProcessedFrame
+from perception.frame.schemas import ProcessedFrame
 
 
 class AgentModel(Protocol):

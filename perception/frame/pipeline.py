@@ -1,14 +1,11 @@
 """Perception pipeline: Observation -> ProcessedFrame.
 
-Single entry point for the perception stage: transform the raw JPEG,
-build a Scene from it, and run v40 pixel-exact perception (auto-crop,
-ctl_view, CtlTracker, CtlState, visual diff, screen fingerprint).
+Pure pre-model perception stage: transform the raw JPEG, build a Scene,
+detect game area (`fbox`/`box`), compute `ctl_view`, and fingerprint.
 """
 from __future__ import annotations
 
 import io
-import time
-from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -16,8 +13,7 @@ from PIL import Image
 from gga.protocol import Observation
 
 from .config import ImageTransformConfig
-from .ctl_state import CtlState
-from .extractors.diff import diff_images, screen_key, small_frame
+from .extractors.fingerprint import screen_key, small_frame
 from .extractors.game_area import (
     CROP_MARGIN,
     CROP_MIN_CUT,
@@ -27,7 +23,6 @@ from .extractors.game_area import (
 from .extractors.view import ctl_view
 from .scene import Scene
 from .schemas import ProcessedFrame
-from .tracker import CtlTracker
 from .transforms import apply_transforms
 
 
@@ -43,11 +38,6 @@ class Pipeline:
         self.player_colour = player_colour
         self._prev_scene: Scene | None = None
         self._player_at: tuple[float, float] | None = None
-        self._prev_raw_img: Image.Image | None = None
-        self._prev_ctl_view: np.ndarray | None = None
-        self._tracker = CtlTracker()
-        self._ctl_mem: dict[str, Any] = {}
-        self._step_n: int = 0
         self._union: tuple[float, float, float, float] | None = None
         self._full: bool = False
         self.fbox: tuple[int, int, int, int] | None = None
@@ -56,11 +46,6 @@ class Pipeline:
     def reset(self) -> None:
         self._prev_scene = None
         self._player_at = None
-        self._prev_raw_img = None
-        self._prev_ctl_view = None
-        self._tracker.reset()
-        self._ctl_mem.clear()
-        self._step_n = 0
         self._union = None
         self._full = False
         self.fbox = None
@@ -101,13 +86,7 @@ class Pipeline:
             int(round(y1 * sy)),
         )
 
-    def process(
-        self,
-        obs: Observation,
-        cmd: str | None = None,
-        scene_change: bool = False,
-        t: float | None = None,
-    ) -> ProcessedFrame:
+    def process(self, obs: Observation) -> ProcessedFrame:
         transformed = apply_transforms(obs.jpeg, self.config)
         scene = Scene(transformed)
         distance = round(scene.distance(self._prev_scene), 4) if self._prev_scene else 0.0
@@ -117,27 +96,8 @@ class Pipeline:
         raw_img = Image.open(io.BytesIO(transformed)).convert("RGB")
         self._update_crop(raw_img, obs.width, obs.height)
 
-        ctl_vnow: np.ndarray | None = None
-        ctl_state: CtlState | None = None
-        if self.config.ctl_enabled:
-            ts = float(t) if t is not None else time.monotonic()
-            ctl_vnow = ctl_view(raw_img, self.fbox)
-            self._tracker.update(ctl_vnow, ts, cmd=cmd, scene_change=scene_change)
-            ctl_state = CtlState(
-                cur=ctl_vnow,
-                prev=self._prev_ctl_view,
-                mem=self._ctl_mem,
-                t=ts,
-                n=self._step_n,
-                last=None,
-                tracker=self._tracker,
-            )
-            self._prev_ctl_view = ctl_vnow
-
-        diff_img = diff_images(self._prev_raw_img, raw_img)
+        ctl_vnow: np.ndarray | None = ctl_view(raw_img, self.fbox) if self.config.ctl_enabled else None
         skey = screen_key(small_frame(raw_img))
-        self._prev_raw_img = raw_img
-        self._step_n += 1
 
         return ProcessedFrame(
             raw=obs,
@@ -149,7 +109,5 @@ class Pipeline:
             fbox=self.fbox,
             box=self.box,
             ctl_vnow=ctl_vnow,
-            ctl_state=ctl_state,
-            diff_image=diff_img,
             screen_key=skey,
         )

@@ -1,18 +1,55 @@
-"""Coach-facing colour palette & motion summary (ported from v40 Cell 10)."""
+"""VLM coach prompt formatting & visual diff presentation (ported from v40 Cell 10)."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import numpy as np
+from PIL import Image
 
-from .blobs import ctl_blobs
-from .motion import ctl_motion_mask
-from .view import CTL_TOL
+from perception.frame.extractors.blobs import ctl_blobs
+from perception.frame.extractors.motion import ctl_motion_mask
+from perception.frame.extractors.view import CTL_TOL
+from perception.tracking import CtlTracker
 
-if TYPE_CHECKING:
-    from ..tracker import CtlTracker
-
+DIFF_EPS = 24
+DIFF_MIN_SHARE = 0.0005
 V34_CTL_V2 = True
+
+
+def diff_images(prev: Image.Image | None, cur: Image.Image | None) -> Image.Image | None:
+    """Changed pixels in colour on dark grey; None when (almost) nothing changed or sizes differ."""
+    if prev is None or cur is None:
+        return None
+    try:
+        a = np.asarray(prev.convert("RGB"), dtype=np.int16)
+        b = np.asarray(cur.convert("RGB"), dtype=np.int16)
+        if a.shape != b.shape:
+            return None
+        mask = np.abs(a - b).max(axis=2) > DIFF_EPS
+        if mask.mean() < DIFF_MIN_SHARE:
+            return None
+        out = (b.mean(axis=2, keepdims=True).repeat(3, axis=2) * 0.18 + 12).astype(np.uint8)
+        out[mask] = b[mask].astype(np.uint8)
+        return Image.fromarray(out)
+    except Exception:
+        return None
+
+
+def describe_player(tracker: CtlTracker) -> str:
+    """One-line coach summary about the identified player track."""
+    tr = tracker.me_track()
+    if tr is not None:
+        b = tr["blob"]
+        return (
+            f'  player (its motion followed your movement keys over {len(tr["hist"])} observations): {b!r} '
+            f"rgb({b.r},{b.g},{b.b}) = s.me()"
+        )
+    if tracker.moves < 8:
+        return "  player: not identified yet (s.me() is None until movement keys have moved it)"
+    if tracker.follow:
+        return (
+            "  player: the scene scrolls against your movement keys, so the camera follows the player, who "
+            "keeps its place on screen (usually near the middle; s.me() is None: steer by the scene)"
+        )
+    return "  player: no object followed the movement keys (s.me() is None; find it by colour)"
 
 
 def ctl_palette(
@@ -21,7 +58,7 @@ def ctl_palette(
     k: int = 9,
     tracker: CtlTracker | None = None,
 ) -> str:
-    """Summarize main colours, largest blobs, moving regions, and player track."""
+    """Summarize main colours, largest blobs, moving regions, and player track for the coach."""
     h, w, _ = cur.shape
     static = tracker.static_mask() if tracker is not None else None
     q = (cur >> 5).astype(np.int32)
@@ -70,5 +107,5 @@ def ctl_palette(
             if m_parts:
                 lines.append("  moving colours: " + " | ".join(m_parts))
     if tracker is not None:
-        lines.append(tracker.describe())
+        lines.append(describe_player(tracker))
     return "\n".join(lines)

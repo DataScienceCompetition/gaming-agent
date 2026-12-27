@@ -1,6 +1,6 @@
-"""Top-level 5-stage agent loop:
+"""Top-level agent loop:
 
-    interface -> perception (pipeline) -> model -> actions (refiner) -> interface
+    interface -> perception (Pipeline) -> tracking (TrackingPipeline) -> model -> actions (refiner) -> interface
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from actions import ActionRefiner
 from interface import BuiltInArcadeSource, FolderReplaySource, GameInterface
 from model import AgentModel, HeuristicBaselineModel
 from perception import Pipeline
+from perception.tracking import TrackingPipeline
 
 
 def run_episode(
@@ -18,19 +19,26 @@ def run_episode(
     model: AgentModel,
     refiner: ActionRefiner,
     max_steps: int = 100,
+    tracking: TrackingPipeline | None = None,
 ) -> dict:
-    """Run one episode through the 5-stage pipeline and return summary stats."""
+    """Run one episode through the pipeline and return summary stats."""
     pipeline.reset()
+    if tracking is not None:
+        tracking.reset()
     model.reset()
     refiner.reset()
 
     obs = env.reset()
     steps = 0
+    last_cmd: str | None = None
     for _ in range(max_steps):
         if obs.done:
             break
         features = pipeline.process(obs)
+        if tracking is not None:
+            tracking.process(features, cmd=last_cmd)
         raw_out = model.predict(features)
+        last_cmd = raw_out if isinstance(raw_out, str) else None
         action = refiner.refine(raw_out, features)
         obs = env.step(action)
         steps += 1
@@ -44,7 +52,7 @@ def run_episode(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the 5-stage GGA agent loop.")
+    parser = argparse.ArgumentParser(description="Run the GGA agent loop.")
     parser.add_argument("--steps", type=int, default=60, help="Max steps per episode")
     parser.add_argument("--replay", default="", help="Optional folder of .png/.jpg frames")
     args = parser.parse_args()
@@ -53,6 +61,7 @@ def main() -> None:
     summary = run_episode(
         env=GameInterface(source),
         pipeline=Pipeline(),
+        tracking=TrackingPipeline(),
         model=HeuristicBaselineModel(),
         refiner=ActionRefiner(),
         max_steps=args.steps,

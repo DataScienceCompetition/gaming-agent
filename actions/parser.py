@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 from gga.protocol import normalize_key, valid_key
-from perception.scene import COLOURS
+from perception.frame.scene import COLOURS
 
 from .types import MAX_OPTIONS, MOUSE_KINDS, REGIONS, SALIENT, Option
 

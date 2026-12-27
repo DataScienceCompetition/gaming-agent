@@ -7,10 +7,10 @@ import re
 
 import numpy as np
 
-from .extractors.blobs import ctl_blobs
-from .extractors.shift import CTL_SHIFT_MIN, ctl_scene_shift
-from .extractors.view import CTL_TOL
-from .schemas import Blob
+from ..frame.extractors.blobs import ctl_blobs
+from ..frame.extractors.shift import CTL_SHIFT_MIN, ctl_scene_shift
+from ..frame.extractors.view import CTL_TOL
+from ..frame.schemas import Blob
 
 CTL_STATIC_S = 5.0
 CTL_TRACK_R = 120
@@ -345,21 +345,3 @@ class CtlTracker:
             if d < bd:
                 bd, best = d, tr
         return (float(best["vx"]), float(best["vy"])) if best is not None else (0.0, 0.0)
-
-    def describe(self) -> str:
-        """One-line coach summary about the player track."""
-        tr = self.me_track()
-        if tr is not None:
-            b = tr["blob"]
-            return (
-                f'  player (its motion followed your movement keys over {len(tr["hist"])} observations): {b!r} '
-                f"rgb({b.r},{b.g},{b.b}) = s.me()"
-            )
-        if self.moves < 8:
-            return "  player: not identified yet (s.me() is None until movement keys have moved it)"
-        if self.follow:
-            return (
-                "  player: the scene scrolls against your movement keys, so the camera follows the player, who "
-                "keeps its place on screen (usually near the middle; s.me() is None: steer by the scene)"
-            )
-        return "  player: no object followed the movement keys (s.me() is None; find it by colour)"

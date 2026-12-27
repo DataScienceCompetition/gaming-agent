@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from gga.protocol import Action
-from perception.scene import PLAYER_HOLE, Scene
+from perception.frame.scene import PLAYER_HOLE, Scene
 
 from .types import Option
 

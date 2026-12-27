@@ -1,4 +1,4 @@
-"""Unit tests for v40 Cell 10 pixel-exact perception modules."""
+"""Unit tests for v40 Cell 10 perception extractors, tracking, actions steering, and model presentation."""
 from __future__ import annotations
 
 import io
@@ -7,24 +7,23 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw
 
+from actions import dodge, lead, rot_steer, steer
 from gga.protocol import Observation
+from model import ctl_palette, diff_images
 from perception import (
     Blob,
-    CtlState,
-    CtlTracker,
     Pipeline,
     content_box,
     ctl_blobs,
     ctl_color_mask,
     ctl_motion_mask,
-    ctl_palette,
     ctl_scene_shift,
     ctl_still,
     ctl_view,
-    diff_images,
     screen_key,
     small_frame,
 )
+from perception.tracking import CtlState, CtlTracker, TrackingPipeline
 
 
 def _to_jpeg(img: Image.Image) -> bytes:
@@ -84,7 +83,7 @@ class TestBlobsMasksAndShift(unittest.TestCase):
         self.assertGreater(strength, 0.5)
 
 
-class TestDiffPaletteTrackerAndState(unittest.TestCase):
+class TestSplitTrackingActionsAndPresentation(unittest.TestCase):
     def test_diff_and_screen_key(self) -> None:
         a = Image.new("RGB", (128, 128), (30, 30, 30))
         b = a.copy()
@@ -94,7 +93,7 @@ class TestDiffPaletteTrackerAndState(unittest.TestCase):
         self.assertIsNotNone(d)
         self.assertNotEqual(screen_key(small_frame(a)), screen_key(small_frame(b)))
 
-    def test_tracker_palette_and_ctl_state(self) -> None:
+    def test_tracker_state_steering_and_palette(self) -> None:
         cur = np.zeros((64, 64, 3), dtype=np.int16)
         cur[16:24, 16:24] = (20, 220, 20)
         cur[40:48, 40:48] = (220, 30, 30)
@@ -107,7 +106,10 @@ class TestDiffPaletteTrackerAndState(unittest.TestCase):
         reds = state.color("red")
         self.assertEqual(len(greens), 1)
         self.assertEqual(len(reds), 1)
-        self.assertIn("d", state.steer(greens[0], reds[0]))
+        self.assertIn("d", steer(greens[0], reds[0]))
+        self.assertIsInstance(dodge(state, reds, greens[0]), str)
+        self.assertIsInstance(lead(state, reds[0], greens[0]), tuple)
+        self.assertIsInstance(rot_steer(greens[0], (1, 0), reds[0]), str)
         walkable = [[True, True, True], [False, True, False], [True, True, True]]
         path = state.bfs(walkable, (0, 0), (2, 2))
         self.assertEqual(path[0], (0, 0))
@@ -124,11 +126,13 @@ class TestDiffPaletteTrackerAndState(unittest.TestCase):
             height=120,
         )
         pipe = Pipeline()
-        pf = pipe.process(obs, t=0.1)
+        tracker_pipe = TrackingPipeline()
+        pf = pipe.process(obs)
+        tf = tracker_pipe.process(pf, t=0.1)
         self.assertIsNotNone(pf.ctl_vnow)
-        self.assertIsNotNone(pf.ctl_state)
         self.assertIsNotNone(pf.screen_key)
-        self.assertIsNone(pf.diff_image)
+        self.assertIs(tf.frame, pf)
+        self.assertIsNotNone(tf.ctl_state)
 
 
 if __name__ == "__main__":

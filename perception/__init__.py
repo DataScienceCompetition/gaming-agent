@@ -1,8 +1,8 @@
-"""Pixel-level perception and image transformation pipeline."""
+"""Perception stage: `frame` (stateless pre-model) and `tracking` (temporal feedback)."""
 
-from .config import ImageTransformConfig
-from .ctl_state import CtlState
-from .extractors import (
+from .frame import (
+    CENTRE_HOLE,
+    COLOURS,
     CROP,
     CROP_MARGIN,
     CROP_MIN_CUT,
@@ -14,47 +14,45 @@ from .extractors import (
     CTL_STILL,
     CTL_STILL_PX,
     CTL_TOL,
-    DIFF_EPS,
-    DIFF_MIN_SHARE,
+    GRID,
     IMG_SIDE,
+    INK_SHARE,
+    MIN_INK,
+    PLAYER_HOLE,
+    RARE_SHARE,
     UPSCALE_TO,
-    V34_CTL_V2,
+    Blob,
+    ImageTransformConfig,
+    Pipeline,
+    ProcessedFrame,
+    Scene,
+    apply_transforms,
     colour_name,
     content_box,
     crop_scale_img,
     ctl_blobs,
     ctl_color_mask,
     ctl_motion_mask,
-    ctl_palette,
     ctl_scene_shift,
     ctl_still,
     ctl_view,
-    diff_images,
+    make_point,
     screen_key,
     small_frame,
 )
-from .pipeline import Pipeline
-from .scene import (
-    CENTRE_HOLE,
-    COLOURS,
-    GRID,
-    INK_SHARE,
-    MIN_INK,
-    PLAYER_HOLE,
-    RARE_SHARE,
-    Scene,
-)
-from .schemas import Blob, ProcessedFrame, make_point
-from .tracker import (
+from .tracking import (
     CTL_ME_EV,
     CTL_ME_N,
     CTL_ME_R,
     CTL_STATIC_S,
     CTL_TRACK_R,
+    CtlState,
     CtlTracker,
+    TrackedFrame,
+    TrackingConfig,
+    TrackingPipeline,
     ctl_keys_dir,
 )
-from .transforms import apply_transforms
 
 __all__ = [
     "Blob",
@@ -78,8 +76,6 @@ __all__ = [
     "CTL_TRACK_R",
     "CtlState",
     "CtlTracker",
-    "DIFF_EPS",
-    "DIFF_MIN_SHARE",
     "GRID",
     "IMG_SIDE",
     "INK_SHARE",
@@ -90,8 +86,10 @@ __all__ = [
     "ProcessedFrame",
     "RARE_SHARE",
     "Scene",
+    "TrackedFrame",
+    "TrackingConfig",
+    "TrackingPipeline",
     "UPSCALE_TO",
-    "V34_CTL_V2",
     "apply_transforms",
     "colour_name",
     "content_box",
@@ -100,11 +98,9 @@ __all__ = [
     "ctl_color_mask",
     "ctl_keys_dir",
     "ctl_motion_mask",
-    "ctl_palette",
     "ctl_scene_shift",
     "ctl_still",
     "ctl_view",
-    "diff_images",
     "make_point",
     "screen_key",
     "small_frame",

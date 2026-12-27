@@ -5,12 +5,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from PIL import Image
 
 from gga.protocol import Observation
 
 if TYPE_CHECKING:
-    from .ctl_state import CtlState
     from .scene import Scene
 
 
@@ -59,7 +57,7 @@ def make_point(x: float, y: float, w: float = 1, h: float = 1) -> Blob:
 
 @dataclass
 class ProcessedFrame:
-    """Output of the perception pipeline, passed to model & output refiner."""
+    """Output of the pure perception pipeline, passed to tracking / model / refiner."""
 
     raw: Observation
     jpeg: bytes
@@ -70,6 +68,4 @@ class ProcessedFrame:
     fbox: tuple[int, int, int, int] | None = None
     box: tuple[int, int, int, int] | None = None
     ctl_vnow: np.ndarray | None = None
-    ctl_state: CtlState | None = None
-    diff_image: Image.Image | None = None
     screen_key: str | None = None
