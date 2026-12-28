@@ -8,7 +8,7 @@ import unittest
 
 from perception import COLOURS, GRID, Scene
 
-from tests.scene_harness import scene_from_jpeg, synthetic_jpeg
+from tests.perception.scene_harness import scene_from_jpeg, synthetic_jpeg
 
 
 class TestSceneHarnessSmoke(unittest.TestCase):

@@ -23,7 +23,7 @@ from perception import (
     colour_name,
 )
 
-from tests.scene_harness import scene_from_jpeg, synthetic_jpeg
+from tests.perception.scene_harness import scene_from_jpeg, synthetic_jpeg
 
 KEYS = ("left", "right", "up", "down")
 
