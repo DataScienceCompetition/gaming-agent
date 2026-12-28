@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from gga.protocol import Action
-from perception.frame.scene import PLAYER_HOLE, Scene
+from gga.schemas import SceneLike
+from gga.vocab import PLAYER_HOLE
 
 from .types import Option
 
@@ -50,7 +51,7 @@ class InputState:
             step["y"] = round(self.pointer[1] * (height - 1))
         return step
 
-    def play(self, option: Option, width: int, height: int, scene: Scene, world: dict) -> Action:
+    def play(self, option: Option, width: int, height: int, scene: SceneLike, world: dict) -> Action:
         """Convert an Option into a GGA harness Action using current Scene & world state."""
         kind = option.kind
         if kind == "wait":

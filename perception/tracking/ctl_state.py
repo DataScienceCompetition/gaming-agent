@@ -7,12 +7,12 @@ from typing import Any
 
 import numpy as np
 
-from ..frame.extractors.blobs import ctl_blobs
-from ..frame.extractors.colours import ctl_color_mask
-from ..frame.extractors.motion import ctl_motion_mask
-from ..frame.extractors.shift import CTL_SHIFT_MIN
-from ..frame.extractors.view import CTL_TOL
-from ..frame.schemas import Blob
+from gga.schemas import Blob
+
+from .extractors.blobs import CTL_TOL, ctl_blobs
+from .extractors.colours import ctl_color_mask
+from .extractors.motion import ctl_motion_mask
+from .extractors.shift import CTL_SHIFT_MIN
 
 from .tracker import CtlTracker
 

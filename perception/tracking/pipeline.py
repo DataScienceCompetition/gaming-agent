@@ -6,16 +6,16 @@ from typing import Any
 
 import numpy as np
 
-from ..frame.schemas import ProcessedFrame
+from gga.schemas import ProcessedFrame, TrackedFrame
 
 from .config import TrackingConfig
 from .ctl_state import CtlState
-from .schemas import TrackedFrame
+from .extractors.palette import extract_palette
 from .tracker import CtlTracker
 
 
 class TrackingPipeline:
-    """Temporal object/player tracker running after stateless perception."""
+    """Temporal object/player tracker running after frame perception."""
 
     def __init__(self, config: TrackingConfig | None = None) -> None:
         self.config = config or TrackingConfig()
@@ -51,11 +51,22 @@ class TrackingPipeline:
             last=None,
             tracker=self._tracker,
         )
+        palette = extract_palette(
+            frame.ctl_vnow,
+            prev=self._prev_view,
+            static=self._tracker.static_mask(),
+        )
         self._prev_view = frame.ctl_vnow
         self._step_n += 1
+
+        me_tr = self._tracker.me_track()
         return TrackedFrame(
             frame=frame,
             ctl_state=ctl_state,
-            player_blob=self._tracker.me(),
+            player_blob=me_tr["blob"] if me_tr is not None else None,
+            player_hist_len=len(me_tr["hist"]) if me_tr is not None else 0,
+            moves=self._tracker.moves,
+            follow=self._tracker.follow,
             shift=self._tracker.shift,
+            palette=palette,
         )

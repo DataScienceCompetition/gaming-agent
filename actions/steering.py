@@ -2,12 +2,9 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import Any
 
-from perception.frame.schemas import Blob
-
-if TYPE_CHECKING:
-    from perception.tracking import CtlState
+from gga.schemas import Blob
 
 
 def _xy(a) -> tuple[float, float]:
@@ -21,7 +18,7 @@ def _kset(keys: str) -> tuple[str, str, str, str]:
 
 
 def lead(
-    state: CtlState,
+    state: Any,
     target,
     shooter,
     speed: float = 700.0,
@@ -55,7 +52,7 @@ def steer(src, dst, keys: str = "wasd", dead: float = 25) -> str:
 
 
 def dodge(
-    state: CtlState,
+    state: Any,
     hazards,
     p,
     r: float = 160,

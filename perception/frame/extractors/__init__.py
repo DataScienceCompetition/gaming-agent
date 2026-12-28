@@ -1,6 +1,6 @@
-"""Stateless feature extractors over frame/grid data (Cell 12 Scene + Cell 10 ctl_*)."""
-from .blobs import ctl_blobs, extract_salient
-from .colours import colour_name, ctl_color_mask, extract_colours
+"""Stateless feature extractors used by `perception/frame` (`Scene` + `Pipeline`)."""
+from .blobs import extract_salient
+from .colours import colour_name, extract_colours
 from .fingerprint import screen_key, small_frame
 from .game_area import (
     CROP,
@@ -13,10 +13,8 @@ from .game_area import (
     content_box,
     crop_scale_img,
 )
-from .motion import CTL_STILL, CTL_STILL_PX, ctl_motion_mask, ctl_still
 from .positions import nearest_cell, track_player
-from .shift import CTL_SHIFT_MIN, ctl_scene_shift
-from .view import CTL_CELL, CTL_SIDE, CTL_TOL, ctl_view
+from .view import CTL_SIDE, ctl_view
 
 __all__ = [
     "CROP",
@@ -24,22 +22,12 @@ __all__ = [
     "CROP_MIN_CUT",
     "CROP_MIN_SIDE",
     "CROP_TOL",
-    "CTL_CELL",
-    "CTL_SHIFT_MIN",
     "CTL_SIDE",
-    "CTL_STILL",
-    "CTL_STILL_PX",
-    "CTL_TOL",
     "IMG_SIDE",
     "UPSCALE_TO",
     "colour_name",
     "content_box",
     "crop_scale_img",
-    "ctl_blobs",
-    "ctl_color_mask",
-    "ctl_motion_mask",
-    "ctl_scene_shift",
-    "ctl_still",
     "ctl_view",
     "extract_colours",
     "extract_salient",

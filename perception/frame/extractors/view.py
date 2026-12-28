@@ -5,8 +5,6 @@ import numpy as np
 from PIL import Image
 
 CTL_SIDE = 256
-CTL_CELL = 4
-CTL_TOL = 30
 
 
 def ctl_view(frame: Image.Image, fbox: tuple[int, int, int, int] | None = None) -> np.ndarray:

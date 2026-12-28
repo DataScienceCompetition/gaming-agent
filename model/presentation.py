@@ -1,17 +1,17 @@
-"""VLM coach prompt formatting & visual diff presentation (ported from v40 Cell 10)."""
+"""VLM coach prompt formatting & visual diff presentation (ported from v40 Cell 10).
+
+Pure presentation layer: consumes `TrackedFrame` / `PaletteSummary` produced by
+`perception.tracking` without calling any perception extractors directly.
+"""
 from __future__ import annotations
 
 import numpy as np
 from PIL import Image
 
-from perception.frame.extractors.blobs import ctl_blobs
-from perception.frame.extractors.motion import ctl_motion_mask
-from perception.frame.extractors.view import CTL_TOL
-from perception.tracking import CtlTracker
+from gga.schemas import TrackedFrame
 
 DIFF_EPS = 24
 DIFF_MIN_SHARE = 0.0005
-V34_CTL_V2 = True
 
 
 def diff_images(prev: Image.Image | None, cur: Image.Image | None) -> Image.Image | None:
@@ -33,18 +33,17 @@ def diff_images(prev: Image.Image | None, cur: Image.Image | None) -> Image.Imag
         return None
 
 
-def describe_player(tracker: CtlTracker) -> str:
+def describe_player(tracked: TrackedFrame) -> str:
     """One-line coach summary about the identified player track."""
-    tr = tracker.me_track()
-    if tr is not None:
-        b = tr["blob"]
+    b = tracked.player_blob
+    if b is not None:
         return (
-            f'  player (its motion followed your movement keys over {len(tr["hist"])} observations): {b!r} '
-            f"rgb({b.r},{b.g},{b.b}) = s.me()"
+            f"  player (its motion followed your movement keys over {tracked.player_hist_len} observations): "
+            f"{b!r} rgb({b.r},{b.g},{b.b}) = s.me()"
         )
-    if tracker.moves < 8:
+    if tracked.moves < 8:
         return "  player: not identified yet (s.me() is None until movement keys have moved it)"
-    if tracker.follow:
+    if tracked.follow:
         return (
             "  player: the scene scrolls against your movement keys, so the camera follows the player, who "
             "keeps its place on screen (usually near the middle; s.me() is None: steer by the scene)"
@@ -52,60 +51,24 @@ def describe_player(tracker: CtlTracker) -> str:
     return "  player: no object followed the movement keys (s.me() is None; find it by colour)"
 
 
-def ctl_palette(
-    cur: np.ndarray,
-    prev: np.ndarray | None = None,
-    k: int = 9,
-    tracker: CtlTracker | None = None,
-) -> str:
-    """Summarize main colours, largest blobs, moving regions, and player track for the coach."""
-    h, w, _ = cur.shape
-    static = tracker.static_mask() if tracker is not None else None
-    q = (cur >> 5).astype(np.int32)
-    code = (q[..., 0] << 6) | (q[..., 1] << 3) | q[..., 2]
-    counts = np.bincount(code.ravel(), minlength=512)
-    total = float(h * w)
+def format_palette(tracked: TrackedFrame) -> str:
+    """Format a TrackedFrame's PaletteSummary and player status for the VLM coach prompt."""
     lines: list[str] = []
-    shown = 0
-    bg: tuple[int, int, int] | None = None
-    for c in np.argsort(-counts, kind="stable"):
-        nc = counts[c]
-        if nc < max(4, total * 0.0002) or shown >= k:
-            break
-        mask = code == c
-        r, g, b = (int(v) for v in cur[mask].mean(0))
-        share = nc / total
-        if not lines and share >= 0.25:
+    p = tracked.palette
+    if p is not None:
+        if p.background is not None:
+            (r, g, b), share = p.background
             lines.append(f"  background ({r},{g},{b}) {share:.0%}")
-            bg = (r, g, b)
-            continue
-        if bg is not None and max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) < CTL_TOL:
-            continue
-        bl = ctl_blobs(mask, limit=999, min_n=2, static=static)
-        if not bl:
-            continue
-        shown += 1
-        more = f" (+{len(bl) - 6} more)" if len(bl) > 6 else ""
-        lines.append(f"  ({r},{g},{b}) {100 * share:.1f}%: " + " ".join(map(repr, bl[:6])) + more)
-    if prev is not None and prev.shape == cur.shape:
-        mm = ctl_motion_mask(cur, prev, CTL_TOL)
-        mv = ctl_blobs(mm, limit=6, min_n=2, img=cur)
-        lines.append("  moving now: " + (" ".join(map(repr, mv)) if mv else "nothing"))
-        if V34_CTL_V2 and int(mm.sum()) >= 4:
-            mc = np.bincount(code[mm].ravel(), minlength=512)
-            m_parts: list[str] = []
-            for c in np.argsort(-mc, kind="stable")[:10]:
-                if mc[c] < 3 or len(m_parts) >= 5:
-                    break
-                mmask = mm & (code == c)
-                mr, mg, mb = (int(v) for v in cur[mmask].mean(0))
-                if bg is not None and max(abs(mr - bg[0]), abs(mg - bg[1]), abs(mb - bg[2])) < CTL_TOL:
-                    continue
-                mbl = ctl_blobs(mmask, limit=3, min_n=2, static=static)
-                if mbl:
-                    m_parts.append(f"({mr},{mg},{mb}): " + " ".join(map(repr, mbl[:2])))
-            if m_parts:
+        for (r, g, b), share, bl in p.colours:
+            more = f" (+{len(bl) - 6} more)" if len(bl) > 6 else ""
+            lines.append(f"  ({r},{g},{b}) {100 * share:.1f}%: " + " ".join(map(repr, bl[:6])) + more)
+        if p.has_motion:
+            lines.append("  moving now: " + (" ".join(map(repr, p.moving)) if p.moving else "nothing"))
+            if p.moving_colours:
+                m_parts = [
+                    f"({mr},{mg},{mb}): " + " ".join(map(repr, mbl[:2]))
+                    for (mr, mg, mb), mbl in p.moving_colours
+                ]
                 lines.append("  moving colours: " + " | ".join(m_parts))
-    if tracker is not None:
-        lines.append(describe_player(tracker))
+    lines.append(describe_player(tracked))
     return "\n".join(lines)

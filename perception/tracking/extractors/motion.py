@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .view import CTL_TOL
+from .blobs import CTL_TOL
 
 CTL_STILL = 8
 CTL_STILL_PX = 4

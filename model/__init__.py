@@ -1,13 +1,12 @@
-"""Model / policy stage: ProcessedFrame -> raw model decision."""
+"""Model / policy stage: ProcessedFrame / TrackedFrame -> raw model decision."""
 
 from .base import AgentModel, HeuristicBaselineModel
 from .presentation import (
     DIFF_EPS,
     DIFF_MIN_SHARE,
-    V34_CTL_V2,
-    ctl_palette,
     describe_player,
     diff_images,
+    format_palette,
 )
 
 __all__ = [
@@ -15,8 +14,7 @@ __all__ = [
     "DIFF_EPS",
     "DIFF_MIN_SHARE",
     "HeuristicBaselineModel",
-    "V34_CTL_V2",
-    "ctl_palette",
     "describe_player",
     "diff_images",
+    "format_palette",
 ]

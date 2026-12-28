@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from perception.frame.schemas import ProcessedFrame
+from gga.schemas import TrackedFrame
 
 
 class AgentModel(Protocol):
@@ -11,7 +11,7 @@ class AgentModel(Protocol):
 
     def reset(self) -> None: ...
 
-    def predict(self, frame: ProcessedFrame) -> Any: ...
+    def predict(self, tracked: TrackedFrame) -> Any: ...
 
 
 class HeuristicBaselineModel:
@@ -29,7 +29,8 @@ class HeuristicBaselineModel:
     def reset(self) -> None:
         self._menu_scene = None
 
-    def predict(self, frame: ProcessedFrame) -> str:
+    def predict(self, tracked: TrackedFrame) -> str:
+        frame = tracked.frame
         if self._menu_scene is None:
             self._menu_scene = frame.scene
             return "tap Space"

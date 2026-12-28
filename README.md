@@ -25,6 +25,7 @@ interface/ (Action in -> next Observation)
 - `actions/` — Output refinement (`ActionRefiner`, `InputState`, `parser.py`, `heuristics.py`, `starter.py`, `types.py`).
 - `loop.py` — Top-level runner wiring the 5 stages together.
 - `run_interface.py` — Standalone HTTP viewer/console for the pure `GameInterface`.
+- `docs/perception/code-debt.md` — Open debt card: ported functions with no live caller yet (awaiting the model implementation).
 
 ## Quick Start
 

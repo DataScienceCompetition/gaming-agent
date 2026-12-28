@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 from gga.protocol import Observation
+from gga.schemas import ProcessedFrame
 
 from .config import ImageTransformConfig
 from .extractors.fingerprint import screen_key, small_frame
@@ -22,7 +23,6 @@ from .extractors.game_area import (
 )
 from .extractors.view import ctl_view
 from .scene import Scene
-from .schemas import ProcessedFrame
 from .transforms import apply_transforms
 
 

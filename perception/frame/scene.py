@@ -14,6 +14,8 @@ from collections import Counter
 
 from PIL import Image
 
+from gga.vocab import COLOURS, PLAYER_HOLE
+
 from .extractors.blobs import extract_salient
 from .extractors.colours import extract_colours
 from .extractors.positions import nearest_cell, track_player
@@ -23,9 +25,6 @@ RARE_SHARE = 0.04
 CENTRE_HOLE = 0.06
 INK_SHARE = 0.10
 MIN_INK = 0.01
-PLAYER_HOLE = 0.06
-
-COLOURS = ("red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "white", "black")
 
 class Scene:
     """Grid-reduced representation of a single JPEG frame."""

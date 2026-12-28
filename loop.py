@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 
 from actions import ActionRefiner
+from gga.schemas import TrackedFrame
 from interface import BuiltInArcadeSource, FolderReplaySource, GameInterface
 from model import AgentModel, HeuristicBaselineModel
 from perception import Pipeline
@@ -35,11 +36,10 @@ def run_episode(
         if obs.done:
             break
         features = pipeline.process(obs)
-        if tracking is not None:
-            tracking.process(features, cmd=last_cmd)
-        raw_out = model.predict(features)
+        tracked = tracking.process(features, cmd=last_cmd) if tracking is not None else TrackedFrame(frame=features)
+        raw_out = model.predict(tracked)
         last_cmd = raw_out if isinstance(raw_out, str) else None
-        action = refiner.refine(raw_out, features)
+        action = refiner.refine(raw_out, tracked.frame)
         obs = env.step(action)
         steps += 1
 

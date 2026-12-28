@@ -9,21 +9,27 @@ from PIL import Image, ImageDraw
 
 from actions import dodge, lead, rot_steer, steer
 from gga.protocol import Observation
-from model import ctl_palette, diff_images
-from perception import (
-    Blob,
+from model import diff_images, format_palette
+from perception.frame import (
     Pipeline,
     content_box,
+    ctl_view,
+    screen_key,
+    small_frame,
+)
+from perception.tracking import (
+    Blob,
+    CtlState,
+    CtlTracker,
+    TrackedFrame,
+    TrackingPipeline,
     ctl_blobs,
     ctl_color_mask,
     ctl_motion_mask,
     ctl_scene_shift,
     ctl_still,
-    ctl_view,
-    screen_key,
-    small_frame,
+    extract_palette,
 )
-from perception.tracking import CtlState, CtlTracker, TrackingPipeline
 
 
 def _to_jpeg(img: Image.Image) -> bytes:
@@ -99,7 +105,14 @@ class TestSplitTrackingActionsAndPresentation(unittest.TestCase):
         cur[40:48, 40:48] = (220, 30, 30)
         tracker = CtlTracker()
         tracker.update(cur, t=0.1, cmd="d")
-        txt = ctl_palette(cur, tracker=tracker)
+        palette = extract_palette(cur, static=tracker.static_mask())
+        tf = TrackedFrame(
+            frame=Pipeline().process(Observation(jpeg=_to_jpeg(Image.new("RGB", (64, 64))), width=64, height=64)),
+            moves=tracker.moves,
+            follow=tracker.follow,
+            palette=palette,
+        )
+        txt = format_palette(tf)
         self.assertIn("background", txt)
         state = CtlState(cur, None, {}, t=0.1, n=0, last=None, tracker=tracker)
         greens = state.color("green")

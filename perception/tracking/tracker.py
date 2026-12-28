@@ -7,10 +7,10 @@ import re
 
 import numpy as np
 
-from ..frame.extractors.blobs import ctl_blobs
-from ..frame.extractors.shift import CTL_SHIFT_MIN, ctl_scene_shift
-from ..frame.extractors.view import CTL_TOL
-from ..frame.schemas import Blob
+from gga.schemas import Blob
+
+from .extractors.blobs import CTL_TOL, ctl_blobs
+from .extractors.shift import CTL_SHIFT_MIN, ctl_scene_shift
 
 CTL_STATIC_S = 5.0
 CTL_TRACK_R = 120
