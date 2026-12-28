@@ -1,37 +1,45 @@
-"""Top-level 5-stage agent loop:
+"""Top-level agent loop:
 
-    interface -> perception (middleware) -> model -> actions (refiner) -> interface
+    interface -> perception (Pipeline) -> tracking (TrackingPipeline) -> model -> actions (refiner) -> interface
 """
 from __future__ import annotations
 
 import argparse
 
 from actions import ActionRefiner
+from gga.schemas import TrackedFrame
 from interface import BuiltInArcadeSource, FolderReplaySource, GameInterface
 from model import AgentModel, HeuristicBaselineModel
-from perception import ImageMiddleware
+from perception import Pipeline
+from perception.tracking import TrackingPipeline
 
 
 def run_episode(
     env: GameInterface,
-    middleware: ImageMiddleware,
+    pipeline: Pipeline,
     model: AgentModel,
     refiner: ActionRefiner,
     max_steps: int = 100,
+    tracking: TrackingPipeline | None = None,
 ) -> dict:
-    """Run one episode through the 5-stage pipeline and return summary stats."""
-    middleware.reset()
+    """Run one episode through the pipeline and return summary stats."""
+    pipeline.reset()
+    if tracking is not None:
+        tracking.reset()
     model.reset()
     refiner.reset()
 
     obs = env.reset()
     steps = 0
+    last_cmd: str | None = None
     for _ in range(max_steps):
         if obs.done:
             break
-        features = middleware.process(obs)
-        raw_out = model.predict(features)
-        action = refiner.refine(raw_out, features)
+        features = pipeline.process(obs)
+        tracked = tracking.process(features, cmd=last_cmd) if tracking is not None else TrackedFrame(frame=features)
+        raw_out = model.predict(tracked)
+        last_cmd = raw_out if isinstance(raw_out, str) else None
+        action = refiner.refine(raw_out, tracked.frame)
         obs = env.step(action)
         steps += 1
 
@@ -44,7 +52,7 @@ def run_episode(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the 5-stage GGA agent loop.")
+    parser = argparse.ArgumentParser(description="Run the GGA agent loop.")
     parser.add_argument("--steps", type=int, default=60, help="Max steps per episode")
     parser.add_argument("--replay", default="", help="Optional folder of .png/.jpg frames")
     args = parser.parse_args()
@@ -52,7 +60,8 @@ def main() -> None:
     source = FolderReplaySource(args.replay) if args.replay else BuiltInArcadeSource()
     summary = run_episode(
         env=GameInterface(source),
-        middleware=ImageMiddleware(),
+        pipeline=Pipeline(),
+        tracking=TrackingPipeline(),
         model=HeuristicBaselineModel(),
         refiner=ActionRefiner(),
         max_steps=args.steps,

@@ -2,9 +2,27 @@
 from __future__ import annotations
 
 from gga.protocol import Action
-from perception.scene import PLAYER_HOLE, Scene, direction_keys
+from gga.schemas import SceneLike
+from gga.vocab import PLAYER_HOLE
 
 from .types import Option
+
+TOUCH = 0.025
+AXIS_SHARE = 0.4
+
+
+def direction_keys(dx: float, dy: float, keys4: tuple[str, str, str, str]) -> list[str]:
+    """Return direction keys for a move along (dx, dy); keys4 is (left, right, up, down)."""
+    length = (dx * dx + dy * dy) ** 0.5
+    if length < TOUCH:
+        return []
+    left, right, up, down = keys4
+    out = []
+    if abs(dx) >= AXIS_SHARE * length:
+        out.append(right if dx > 0 else left)
+    if abs(dy) >= AXIS_SHARE * length:
+        out.append(down if dy > 0 else up)
+    return out
 
 
 class InputState:
@@ -33,7 +51,7 @@ class InputState:
             step["y"] = round(self.pointer[1] * (height - 1))
         return step
 
-    def play(self, option: Option, width: int, height: int, scene: Scene, world: dict) -> Action:
+    def play(self, option: Option, width: int, height: int, scene: SceneLike, world: dict) -> Action:
         """Convert an Option into a GGA harness Action using current Scene & world state."""
         kind = option.kind
         if kind == "wait":
